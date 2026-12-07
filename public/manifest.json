@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Ashutosh Singh — Chrome Homepage",
+  "version": "1.0.0",
+  "description": "Fast, personalized Chrome New Tab homepage for Ashutosh Singh (@irealashu).",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}
