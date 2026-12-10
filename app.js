@@ -127,21 +127,50 @@
   };
 
   const DRAG_MIME = 'application/x-ashu-reorder';
+  const coarsePointerMql = window.matchMedia('(pointer: coarse)');
+
+  function isValidHostname(hostname) {
+    if (!hostname) return false;
+    if (hostname === 'localhost') return true;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return true;
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(hostname);
+  }
 
   function normalizeUrl(raw) {
-    const trimmed = raw.trim();
-    if (!trimmed) return null;
-    if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+    const trimmed = String(raw || '').trim();
+    if (!trimmed || /\s/.test(trimmed)) return null;
+    if (/^(javascript|data|vbscript|file):/i.test(trimmed)) return null;
     const withProto = /^https?:\/\//i.test(trimmed)
       ? trimmed
-      : (/^localhost(:\d+)?(\/|$)/i.test(trimmed) ? `http://${trimmed}` : `https://${trimmed}`);
+      : (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#]|$)/i.test(trimmed)
+        ? `http://${trimmed}`
+        : `https://${trimmed}`);
     try {
       const parsed = new URL(withProto);
       if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      if (!isValidHostname(parsed.hostname)) return null;
       return parsed.href;
     } catch {
       return null;
     }
+  }
+
+  function looksLikeDirectUrl(raw) {
+    if (/\s/.test(raw)) return false;
+    if (/^https?:\/\//i.test(raw)) return Boolean(normalizeUrl(raw));
+    const hostPattern = /^([a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}|localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([/?#].*)?$/i;
+    if (!hostPattern.test(raw)) return false;
+    return Boolean(normalizeUrl(raw));
+  }
+
+  function clearValidityOnInput(inputEl) {
+    inputEl.addEventListener('input', () => inputEl.setCustomValidity(''));
+  }
+
+  function flagInvalidUrl(inputEl) {
+    inputEl.setCustomValidity('Enter a valid URL (e.g. example.com or https://example.com)');
+    inputEl.reportValidity();
+    inputEl.focus();
   }
 
   function reorderArray(arr, fromIdx, toIdx) {
@@ -154,6 +183,10 @@
   }
 
   function wireDragReorder(el, group, index, onReorder) {
+    if (coarsePointerMql.matches) {
+      el.draggable = false;
+      return;
+    }
     el.draggable = true;
     el.addEventListener('dragstart', (e) => {
       el.classList.add('is-dragging');
@@ -171,7 +204,8 @@
       e.dataTransfer.dropEffect = 'move';
       el.classList.add('is-drop-target');
     });
-    el.addEventListener('dragleave', () => {
+    el.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget && el.contains(e.relatedTarget)) return;
       el.classList.remove('is-drop-target');
     });
     el.addEventListener('drop', (e) => {
@@ -188,44 +222,70 @@
   }
 
   // 1. Live Clock & Date
+  const clockEl = document.getElementById('clock');
+  const dateLineEl = document.getElementById('dateLine');
+  let lastTimeStr = '';
+  let lastDateStr = '';
+
   function updateClock() {
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     const dateStr = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const clockEl = document.getElementById('clock');
-    clockEl.textContent = timeStr;
-    clockEl.setAttribute('datetime', now.toISOString());
-    document.getElementById('dateLine').textContent = dateStr;
+    if (timeStr !== lastTimeStr) {
+      lastTimeStr = timeStr;
+      clockEl.textContent = timeStr;
+      clockEl.setAttribute('datetime', now.toISOString());
+    }
+    if (dateStr !== lastDateStr) {
+      lastDateStr = dateStr;
+      dateLineEl.textContent = dateStr;
+    }
   }
   updateClock();
   setInterval(updateClock, 1000);
 
   // 2. Search Bar (Google search + direct URL)
   const searchInput = document.getElementById('searchInput');
+  if (!coarsePointerMql.matches && document.activeElement === document.body) {
+    searchInput.focus({ preventScroll: true });
+  }
 
   document.getElementById('searchForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = searchInput.value.trim();
     if (!raw) return;
 
-    if (/^https?:\/\//i.test(raw)) {
-      window.location.href = raw;
-      return;
-    }
-    if (/^[a-z0-9-]+(\.[a-z]{2,})(\/.*)?$/i.test(raw) || /^localhost(:\d+)?(\/.*)?$/i.test(raw)) {
-      const protocol = /^localhost/i.test(raw) ? 'http://' : 'https://';
-      window.location.href = protocol + raw;
-      return;
+    if (looksLikeDirectUrl(raw)) {
+      const normalized = normalizeUrl(raw);
+      if (normalized) {
+        window.location.href = normalized;
+        return;
+      }
     }
 
     window.location.href = `https://www.google.com/search?q=${encodeURIComponent(raw)}`;
   });
 
   // 3. Quick Links (drag-and-drop + inline edit + reorder)
+  function sanitizeShortcutList(list) {
+    if (!Array.isArray(list)) return null;
+    const valid = [];
+    for (const item of list) {
+      if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
+      const name = item.name.trim();
+      const url = normalizeUrl(item.url);
+      if (name && url) valid.push({ name: name.slice(0, 28), url });
+    }
+    return valid;
+  }
+
   function loadShortcuts() {
     try {
-      const parsed = JSON.parse(storage.get(STORAGE_KEYS.shortcuts, 'null'));
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      const raw = storage.get(STORAGE_KEYS.shortcuts, null);
+      if (raw !== null) {
+        const parsed = sanitizeShortcutList(JSON.parse(raw));
+        if (parsed !== null) return parsed;
+      }
     } catch {}
     return [...DEFAULT_SHORTCUTS];
   }
@@ -240,7 +300,9 @@
   function getFaviconUrl(url) {
     try {
       const parsed = new URL(url);
-      if (parsed.hostname === 'localhost') return null;
+      if (parsed.hostname === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname)) {
+        return null;
+      }
       return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=32`;
     } catch {
       return null;
@@ -258,6 +320,15 @@
     const grid = document.getElementById('shortcutsGrid');
     grid.replaceChildren();
 
+    if (shortcuts.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'No quick links yet. Click + Customize to add one.';
+      grid.appendChild(empty);
+      renderManageList();
+      return;
+    }
+
     shortcuts.forEach((item, idx) => {
       const a = document.createElement('a');
       a.className = 'shortcut-card';
@@ -273,9 +344,10 @@
         const img = document.createElement('img');
         img.src = favicon;
         img.alt = '';
-        img.width = 18;
-        img.height = 18;
+        img.width = 19;
+        img.height = 19;
         img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
         img.draggable = false;
         img.addEventListener('error', () => {
           badge.textContent = item.name.slice(0, 2).toUpperCase();
@@ -300,6 +372,15 @@
   function renderManageList() {
     const list = document.getElementById('shortcutManageList');
     list.replaceChildren();
+
+    if (shortcuts.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.textContent = 'No quick links saved. Use the form above to add one.';
+      list.appendChild(empty);
+      return;
+    }
+
     shortcuts.forEach((item, idx) => {
       const li = document.createElement('li');
       li.className = 'manage-item';
@@ -312,20 +393,23 @@
         row.className = 'inline-edit-row';
 
         const nameInput = document.createElement('input');
-        nameInput.className = 'neu-input-sm';
+        nameInput.className = 'clay-input-sm';
         nameInput.type = 'text';
         nameInput.value = item.name;
         nameInput.required = true;
         nameInput.maxLength = 28;
         nameInput.placeholder = 'Label';
+        nameInput.setAttribute('aria-label', 'Edit label');
 
         const urlInput = document.createElement('input');
-        urlInput.className = 'neu-input-sm';
+        urlInput.className = 'clay-input-sm';
         urlInput.type = 'text';
         urlInput.inputMode = 'url';
         urlInput.value = item.url;
         urlInput.required = true;
         urlInput.placeholder = 'example.com or https://...';
+        urlInput.setAttribute('aria-label', 'Edit URL');
+        clearValidityOnInput(urlInput);
 
         row.append(nameInput, urlInput);
 
@@ -334,7 +418,7 @@
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
-        cancelBtn.className = 'text-btn';
+        cancelBtn.className = 'clay-chip-btn';
         cancelBtn.textContent = 'Cancel';
         cancelBtn.addEventListener('click', () => {
           editingShortcutIdx = null;
@@ -343,7 +427,7 @@
 
         const saveBtn = document.createElement('button');
         saveBtn.type = 'submit';
-        saveBtn.className = 'neu-btn neu-btn-accent';
+        saveBtn.className = 'clay-btn clay-btn-accent';
         saveBtn.textContent = 'Save';
 
         actions.append(cancelBtn, saveBtn);
@@ -352,8 +436,12 @@
           e.preventDefault();
           const name = nameInput.value.trim();
           const url = normalizeUrl(urlInput.value);
-          if (!name || !url) {
-            urlInput.focus();
+          if (!name) {
+            nameInput.focus();
+            return;
+          }
+          if (!url) {
+            flagInvalidUrl(urlInput);
             return;
           }
           shortcuts[idx] = { name, url };
@@ -370,6 +458,7 @@
       const meta = document.createElement('div');
       meta.className = 'manage-meta';
       const strong = document.createElement('strong');
+      strong.className = 'manage-name';
       strong.textContent = item.name;
       const urlSpan = document.createElement('span');
       urlSpan.className = 'manage-url';
@@ -384,6 +473,7 @@
       upBtn.className = 'mini-move-btn';
       upBtn.textContent = '↑';
       upBtn.title = 'Move up';
+      upBtn.setAttribute('aria-label', `Move ${item.name} up`);
       upBtn.disabled = idx === 0;
       upBtn.addEventListener('click', () => moveShortcut(idx, idx - 1));
 
@@ -392,12 +482,13 @@
       downBtn.className = 'mini-move-btn';
       downBtn.textContent = '↓';
       downBtn.title = 'Move down';
+      downBtn.setAttribute('aria-label', `Move ${item.name} down`);
       downBtn.disabled = idx === shortcuts.length - 1;
       downBtn.addEventListener('click', () => moveShortcut(idx, idx + 1));
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'text-btn';
+      editBtn.className = 'clay-chip-btn';
       editBtn.textContent = 'Edit';
       editBtn.addEventListener('click', () => {
         editingShortcutIdx = idx;
@@ -406,7 +497,7 @@
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'text-btn danger-text';
+      delBtn.className = 'clay-chip-btn danger-text';
       delBtn.textContent = '×';
       delBtn.title = 'Remove';
       delBtn.setAttribute('aria-label', `Remove ${item.name}`);
@@ -424,29 +515,55 @@
     });
   }
 
+  const shortcutNameEl = document.getElementById('shortcutName');
+  const shortcutUrlEl = document.getElementById('shortcutUrl');
+  clearValidityOnInput(shortcutUrlEl);
+
   document.getElementById('addShortcutForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameInput = document.getElementById('shortcutName');
-    const urlInput = document.getElementById('shortcutUrl');
-    const name = nameInput.value.trim();
-    const url = normalizeUrl(urlInput.value);
-    if (!name || !url) {
-      urlInput.focus();
+    const name = shortcutNameEl.value.trim();
+    const url = normalizeUrl(shortcutUrlEl.value);
+    if (!name) {
+      shortcutNameEl.focus();
+      return;
+    }
+    if (!url) {
+      flagInvalidUrl(shortcutUrlEl);
       return;
     }
 
+    editingShortcutIdx = null;
     shortcuts.push({ name, url });
     saveShortcuts();
-    nameInput.value = '';
-    urlInput.value = '';
+    shortcutNameEl.value = '';
+    shortcutUrlEl.value = '';
     renderShortcuts();
   });
 
-  // 4. Published Sites (Show Top 8 / Show All + Drag-Reorder + Inline Edit)
+  // 4. Published Sites (Show Top 4 / Show All + Drag-Reorder + Inline Edit)
+  function sanitizeSiteList(list) {
+    if (!Array.isArray(list)) return null;
+    const valid = [];
+    for (const item of list) {
+      if (!item || typeof item.name !== 'string' || typeof item.url !== 'string') continue;
+      const name = item.name.trim();
+      const url = normalizeUrl(item.url);
+      if (!name || !url) continue;
+      const description = typeof item.description === 'string' && item.description.trim()
+        ? item.description.trim().slice(0, 120)
+        : 'Published web application';
+      valid.push({ name: name.slice(0, 36), url, description });
+    }
+    return valid;
+  }
+
   function loadPublishedSites() {
     try {
-      const custom = JSON.parse(storage.get(STORAGE_KEYS.sitesCustom, 'null'));
-      if (Array.isArray(custom)) return { sites: custom, isCustom: true };
+      const raw = storage.get(STORAGE_KEYS.sitesCustom, null);
+      if (raw !== null) {
+        const custom = sanitizeSiteList(JSON.parse(raw));
+        if (custom !== null) return { sites: custom, isCustom: true };
+      }
     } catch {}
     return { sites: [...SEED_PUBLISHED_SITES], isCustom: false };
   }
@@ -457,6 +574,8 @@
 
   const siteCountPill = document.getElementById('siteCountPill');
   const toggleAllSitesBtn = document.getElementById('toggleAllSitesBtn');
+  const resyncSitesBtn = document.getElementById('resyncSitesBtn');
+  let resyncTimer = null;
 
   function saveCustomSites() {
     sitesCustomized = true;
@@ -495,10 +614,20 @@
       toggleAllSitesBtn.textContent = sitesExpanded
         ? 'Show less'
         : `Show all (${total})`;
+      toggleAllSitesBtn.setAttribute('aria-expanded', String(sitesExpanded));
     }
 
     const visible = sitesExpanded ? publishedSites : publishedSites.slice(0, VISIBLE_SITES_DEFAULT);
     grid.replaceChildren();
+
+    if (visible.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'No published sites yet. Click + Customize to add one or sync from GitHub.';
+      grid.appendChild(empty);
+      renderSiteManageList();
+      return;
+    }
 
     visible.forEach((site, idx) => {
       const card = document.createElement('a');
@@ -508,6 +637,7 @@
       card.rel = 'noopener noreferrer';
 
       const top = document.createElement('div');
+      top.className = 'site-top';
       const head = document.createElement('div');
       head.className = 'site-head';
 
@@ -548,6 +678,15 @@
   function renderSiteManageList() {
     const list = document.getElementById('siteManageList');
     list.replaceChildren();
+
+    if (publishedSites.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.textContent = 'No sites saved. Add one above or click Sync GitHub.';
+      list.appendChild(empty);
+      return;
+    }
+
     publishedSites.forEach((site, idx) => {
       const li = document.createElement('li');
       li.className = 'manage-item';
@@ -560,36 +699,40 @@
         row.className = 'inline-edit-row';
 
         const nameInput = document.createElement('input');
-        nameInput.className = 'neu-input-sm';
+        nameInput.className = 'clay-input-sm';
         nameInput.type = 'text';
         nameInput.value = site.name;
         nameInput.required = true;
         nameInput.maxLength = 36;
         nameInput.placeholder = 'Site name';
+        nameInput.setAttribute('aria-label', 'Edit site name');
 
         const urlInput = document.createElement('input');
-        urlInput.className = 'neu-input-sm';
+        urlInput.className = 'clay-input-sm';
         urlInput.type = 'text';
         urlInput.inputMode = 'url';
         urlInput.value = site.url;
         urlInput.required = true;
         urlInput.placeholder = 'example.com or https://...';
+        urlInput.setAttribute('aria-label', 'Edit site URL');
+        clearValidityOnInput(urlInput);
 
         row.append(nameInput, urlInput);
 
         const descInput = document.createElement('input');
-        descInput.className = 'neu-input-sm';
+        descInput.className = 'clay-input-sm';
         descInput.type = 'text';
         descInput.value = site.description || '';
         descInput.maxLength = 120;
         descInput.placeholder = 'Short description (optional)';
+        descInput.setAttribute('aria-label', 'Edit short description');
 
         const actions = document.createElement('div');
         actions.className = 'inline-edit-actions';
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
-        cancelBtn.className = 'text-btn';
+        cancelBtn.className = 'clay-chip-btn';
         cancelBtn.textContent = 'Cancel';
         cancelBtn.addEventListener('click', () => {
           editingSiteIdx = null;
@@ -598,7 +741,7 @@
 
         const saveBtn = document.createElement('button');
         saveBtn.type = 'submit';
-        saveBtn.className = 'neu-btn neu-btn-accent';
+        saveBtn.className = 'clay-btn clay-btn-accent';
         saveBtn.textContent = 'Save';
 
         actions.append(cancelBtn, saveBtn);
@@ -608,8 +751,12 @@
           const name = nameInput.value.trim();
           const url = normalizeUrl(urlInput.value);
           const description = descInput.value.trim() || 'Published web application';
-          if (!name || !url) {
-            urlInput.focus();
+          if (!name) {
+            nameInput.focus();
+            return;
+          }
+          if (!url) {
+            flagInvalidUrl(urlInput);
             return;
           }
           publishedSites[idx] = { name, url, description };
@@ -626,6 +773,7 @@
       const meta = document.createElement('div');
       meta.className = 'manage-meta';
       const strong = document.createElement('strong');
+      strong.className = 'manage-name';
       strong.textContent = site.name;
       const urlSpan = document.createElement('span');
       urlSpan.className = 'manage-url';
@@ -640,6 +788,7 @@
       upBtn.className = 'mini-move-btn';
       upBtn.textContent = '↑';
       upBtn.title = 'Move up';
+      upBtn.setAttribute('aria-label', `Move ${site.name} up`);
       upBtn.disabled = idx === 0;
       upBtn.addEventListener('click', () => moveSite(idx, idx - 1));
 
@@ -648,12 +797,13 @@
       downBtn.className = 'mini-move-btn';
       downBtn.textContent = '↓';
       downBtn.title = 'Move down';
+      downBtn.setAttribute('aria-label', `Move ${site.name} down`);
       downBtn.disabled = idx === publishedSites.length - 1;
       downBtn.addEventListener('click', () => moveSite(idx, idx + 1));
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'text-btn';
+      editBtn.className = 'clay-chip-btn';
       editBtn.textContent = 'Edit';
       editBtn.addEventListener('click', () => {
         editingSiteIdx = idx;
@@ -662,7 +812,7 @@
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'text-btn danger-text';
+      delBtn.className = 'clay-chip-btn danger-text';
       delBtn.textContent = '×';
       delBtn.title = 'Remove';
       delBtn.setAttribute('aria-label', `Remove ${site.name}`);
@@ -680,26 +830,47 @@
     });
   }
 
+  const siteNameEl = document.getElementById('siteNameInput');
+  const siteUrlEl = document.getElementById('siteUrlInput');
+  const siteDescEl = document.getElementById('siteDescInput');
+  clearValidityOnInput(siteUrlEl);
+
   document.getElementById('addSiteForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameInput = document.getElementById('siteNameInput');
-    const urlInput = document.getElementById('siteUrlInput');
-    const descInput = document.getElementById('siteDescInput');
-    const name = nameInput.value.trim();
-    const url = normalizeUrl(urlInput.value);
-    const description = descInput.value.trim() || 'Published web application';
-    if (!name || !url) {
-      urlInput.focus();
+    const name = siteNameEl.value.trim();
+    const url = normalizeUrl(siteUrlEl.value);
+    const description = siteDescEl.value.trim() || 'Published web application';
+    if (!name) {
+      siteNameEl.focus();
+      return;
+    }
+    if (!url) {
+      flagInvalidUrl(siteUrlEl);
       return;
     }
 
+    editingSiteIdx = null;
     publishedSites.unshift({ name, url, description });
     saveCustomSites();
-    nameInput.value = '';
-    urlInput.value = '';
-    descInput.value = '';
+    siteNameEl.value = '';
+    siteUrlEl.value = '';
+    siteDescEl.value = '';
     renderSites();
   });
+
+  function setResyncLabel(label, restoreAfterMs = 0) {
+    if (resyncTimer) {
+      clearTimeout(resyncTimer);
+      resyncTimer = null;
+    }
+    resyncSitesBtn.textContent = label;
+    if (restoreAfterMs > 0) {
+      resyncTimer = setTimeout(() => {
+        resyncSitesBtn.textContent = 'Sync GitHub';
+        resyncTimer = null;
+      }, restoreAfterMs);
+    }
+  }
 
   async function syncPublishedSites(force = false) {
     if (sitesCustomized && !force) return;
@@ -707,21 +878,38 @@
       const cachedRaw = storage.get(STORAGE_KEYS.sitesCache, null);
       if (cachedRaw && !force) {
         const cached = JSON.parse(cachedRaw);
-        if (Array.isArray(cached.sites) && cached.sites.length > 0) {
-          publishedSites = cached.sites;
+        const validCached = sanitizeSiteList(cached?.sites);
+        if (validCached && validCached.length > 0) {
+          publishedSites = validCached;
           renderSites();
           if (Date.now() - cached.ts < 30 * 60 * 1000) return;
         }
       }
     } catch {}
 
+    if (force) {
+      resyncSitesBtn.disabled = true;
+      setResyncLabel('Syncing…');
+    }
+
     try {
       const res = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        if (force) setResyncLabel('Sync failed', 2400);
+        return;
+      }
       const repos = await res.json();
+      if (!Array.isArray(repos)) {
+        if (force) setResyncLabel('Sync failed', 2400);
+        return;
+      }
+
+      // Abort background overwrite if user customized sites while fetch was in flight
+      if (!force && (sitesCustomized || editingSiteIdx !== null)) return;
 
       const liveSites = repos
         .filter((r) => {
+          if (!r || typeof r.name !== 'string') return false;
           if (r.name.toLowerCase() === GITHUB_USER) return false;
           const hp = (r.homepage || '').trim();
           const hasLiveHomepage = /^https?:\/\//i.test(hp) && !/^https?:\/\/github\.com\//i.test(hp);
@@ -729,37 +917,46 @@
         })
         .map((r) => {
           const hp = (r.homepage || '').trim();
-          const url = /^https?:\/\//i.test(hp) && !/^https?:\/\/github\.com\//i.test(hp)
+          const rawUrl = /^https?:\/\//i.test(hp) && !/^https?:\/\/github\.com\//i.test(hp)
             ? hp
             : `https://${GITHUB_USER}.github.io/${r.name}/`;
+          const url = normalizeUrl(rawUrl);
+          if (!url) return null;
           return {
             name: formatDisplayTitle(r.name),
             url,
             description: r.description || 'Published web application',
           };
-        });
+        })
+        .filter(Boolean);
 
       if (liveSites.length > 0) {
-        // Keep primary portfolio site first so it stays in the default 4
         const portIdx = liveSites.findIndex((s) => /irealashu\.in/i.test(s.url));
         if (portIdx > 0) reorderArray(liveSites, portIdx, 0);
         publishedSites = liveSites;
         sitesCustomized = false;
+        editingSiteIdx = null;
         storage.remove(STORAGE_KEYS.sitesCustom);
         storage.set(STORAGE_KEYS.sitesCache, JSON.stringify({ ts: Date.now(), sites: liveSites }));
         renderSites();
+        if (force) setResyncLabel('Synced', 2000);
+      } else if (force) {
+        setResyncLabel('No sites found', 2400);
       }
     } catch {
+      if (force) setResyncLabel('Offline', 2400);
       renderSites();
+    } finally {
+      if (force) resyncSitesBtn.disabled = false;
     }
   }
 
-  document.getElementById('resyncSitesBtn').addEventListener('click', () => syncPublishedSites(true));
+  resyncSitesBtn.addEventListener('click', () => syncPublishedSites(true));
   renderShortcuts();
   renderSites();
   syncPublishedSites(false);
 
-  // 5. 4 Curated Neumorphic Themes
+  // 5. 4 Curated Claymorphic Themes
   const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
   const themeRadios = document.querySelectorAll('input[name="theme"]');
   const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
@@ -767,11 +964,11 @@
   function applyTheme(theme) {
     if (theme && THEME_SCHEMES[theme]) {
       document.documentElement.dataset.theme = theme;
-      colorSchemeMeta.content = THEME_SCHEMES[theme];
+      if (colorSchemeMeta) colorSchemeMeta.content = THEME_SCHEMES[theme];
       storage.set(STORAGE_KEYS.theme, theme);
     } else {
       delete document.documentElement.dataset.theme;
-      colorSchemeMeta.content = 'light dark';
+      if (colorSchemeMeta) colorSchemeMeta.content = 'light dark';
       storage.remove(STORAGE_KEYS.theme);
     }
     syncThemeUI();
@@ -782,10 +979,10 @@
     const active = stored && THEME_SCHEMES[stored] ? stored : (darkMql.matches ? 'obsidian' : 'clay');
     if (stored && THEME_SCHEMES[stored]) {
       document.documentElement.dataset.theme = stored;
-      colorSchemeMeta.content = THEME_SCHEMES[stored];
+      if (colorSchemeMeta) colorSchemeMeta.content = THEME_SCHEMES[stored];
     } else {
       delete document.documentElement.dataset.theme;
-      colorSchemeMeta.content = 'light dark';
+      if (colorSchemeMeta) colorSchemeMeta.content = 'light dark';
     }
     themeRadios.forEach((r) => {
       r.checked = r.value === active;
@@ -798,23 +995,27 @@
     });
   });
 
+  darkMql.addEventListener('change', syncThemeUI);
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEYS.theme) syncThemeUI();
   });
   syncThemeUI();
 
-  // 6. Tabbed Settings Dialog (light-dismiss + top-layer exit animation fallback)
+  // 6. Tabbed Settings Dialog (light-dismiss + keyboard navigation + top-layer exit fallback)
   const settingsDialog = document.getElementById('settingsDialog');
-  const tabBtns = document.querySelectorAll('.tab-btn');
-  const tabPanels = document.querySelectorAll('.tab-panel');
+  const tabList = document.querySelector('.dialog-tabs');
+  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+  const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
 
-  function selectTab(tabName) {
+  function selectTab(tabName, moveFocus = false) {
     editingShortcutIdx = null;
     editingSiteIdx = null;
     tabBtns.forEach((btn) => {
       const active = btn.dataset.tab === tabName;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
+      btn.tabIndex = active ? 0 : -1;
+      if (active && moveFocus) btn.focus();
     });
     tabPanels.forEach((panel) => {
       const active = panel.dataset.panel === tabName;
@@ -825,6 +1026,20 @@
 
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+  });
+
+  tabList.addEventListener('keydown', (e) => {
+    const currentIdx = tabBtns.indexOf(document.activeElement);
+    if (currentIdx === -1) return;
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight') nextIdx = (currentIdx + 1) % tabBtns.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (currentIdx - 1 + tabBtns.length) % tabBtns.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabBtns.length - 1;
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      selectTab(tabBtns[nextIdx].dataset.tab, true);
+    }
   });
 
   let supportsDisplayTransition;
@@ -848,6 +1063,7 @@
   }
 
   async function closeTopLayer(element) {
+    if (!element.open || element.hasAttribute('data-closing')) return;
     if (!supportsTopLayerExit()) {
       element.setAttribute('data-closing', '');
       const animations = element.getAnimations({ subtree: true });
@@ -860,7 +1076,7 @@
       if (!element.hasAttribute('data-closing')) return;
       element.removeAttribute('data-closing');
     }
-    element.close();
+    if (element.open) element.close();
   }
 
   if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -886,7 +1102,7 @@
     selectTab(tab);
     renderManageList();
     renderSiteManageList();
-    settingsDialog.showModal();
+    if (!settingsDialog.open) settingsDialog.showModal();
   }
 
   document.getElementById('openSettingsBtn').addEventListener('click', () => openSettings('themes'));
@@ -902,6 +1118,11 @@
     sitesExpanded = false;
     editingShortcutIdx = null;
     editingSiteIdx = null;
+    shortcutNameEl.value = '';
+    shortcutUrlEl.value = '';
+    siteNameEl.value = '';
+    siteUrlEl.value = '';
+    siteDescEl.value = '';
     storage.remove(STORAGE_KEYS.shortcuts);
     storage.remove(STORAGE_KEYS.sitesCustom);
     storage.remove(STORAGE_KEYS.sitesCache);
@@ -913,6 +1134,7 @@
 
   // 7. Global Keyboard Shortcuts
   document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || settingsDialog.open) return;
     if (e.key === '/') {

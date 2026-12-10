@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Ashutosh Singh · Home</title>
-  <meta name="description" content="Neumorphic Chrome homepage for Ashutosh Singh (@irealashu)." />
+  <meta name="description" content="Claymorphic Chrome homepage for Ashutosh Singh (@irealashu)." />
+  <meta property="og:title" content="Ashutosh Singh · Home" />
+  <meta property="og:description" content="Claymorphic Chrome homepage for Ashutosh Singh (@irealashu)." />
   <meta name="color-scheme" content="light dark" />
   <script src="./theme-init.js"></script>
-  <link rel="icon" href="https://avatars.githubusercontent.com/u/130839674?v=4" />
+  <link rel="icon" type="image/jpeg" href="./avatar.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -18,10 +23,10 @@
         <a class="avatar-ring" href="https://irealashu.in/" target="_blank" rel="noopener noreferrer" aria-label="Visit irealashu.in">
           <img
             class="avatar"
-            src="https://avatars.githubusercontent.com/u/130839674?v=4"
+            src="./avatar.jpg"
             alt="Ashutosh Singh"
-            width="46"
-            height="46"
+            width="48"
+            height="48"
             decoding="async"
           />
         </a>
@@ -32,20 +37,20 @@
       </div>
 
       <nav class="primary-links" aria-label="Primary links">
-        <a class="neu-btn neu-btn-accent" href="https://irealashu.in/" target="_blank" rel="noopener noreferrer">
+        <a class="clay-btn clay-btn-accent" href="https://irealashu.in/" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/>
             <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
           </svg>
           <span>irealashu.in</span>
         </a>
-        <a class="neu-btn" href="https://github.com/irealashu?tab=repositories" target="_blank" rel="noopener noreferrer">
+        <a class="clay-btn" href="https://github.com/irealashu?tab=repositories" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
             <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/>
           </svg>
           <span>GitHub</span>
         </a>
-        <button type="button" class="neu-icon-btn" id="openSettingsBtn" aria-label="Open homepage settings" title="Settings (,)">
+        <button type="button" class="clay-icon-btn" id="openSettingsBtn" aria-label="Open homepage settings" title="Settings (,)">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -73,33 +78,34 @@
               id="searchInput"
               type="search"
               placeholder="Search Google or enter a URL..."
-              autofocus
+              enterkeyhint="go"
             />
             <kbd class="kbd-hint" aria-hidden="true">/</kbd>
-            <button type="submit" class="neu-submit">Go</button>
+            <button type="submit" class="clay-submit">Go</button>
           </div>
         </form>
       </section>
 
       <!-- Quick Links -->
-      <section class="neu-panel" aria-labelledby="shortcutsHeading">
+      <section class="clay-panel" aria-labelledby="shortcutsHeading">
         <div class="panel-header">
           <h2 id="shortcutsHeading" class="panel-title">Quick Links</h2>
-          <button type="button" class="text-btn" id="manageShortcutsBtn">+ Customize</button>
+          <button type="button" class="clay-chip-btn" id="manageShortcutsBtn">+ Customize</button>
         </div>
         <div class="shortcuts-grid" id="shortcutsGrid"></div>
       </section>
 
       <!-- Published Sites -->
-      <section class="neu-panel" aria-labelledby="sitesHeading">
+      <section class="clay-panel" aria-labelledby="sitesHeading">
         <div class="panel-header">
           <div class="panel-title-group">
             <h2 id="sitesHeading" class="panel-title">Published Sites</h2>
-            <span class="count-pill" id="siteCountPill">15</span>
+            <span class="panel-sep" aria-hidden="true">·</span>
+            <span class="panel-count" id="siteCountPill" aria-label="Total published sites">15</span>
           </div>
           <div class="panel-actions">
-            <button type="button" class="text-btn" id="toggleAllSitesBtn">Show all</button>
-            <button type="button" class="text-btn" id="manageSitesBtn">+ Customize</button>
+            <button type="button" class="clay-chip-btn" id="toggleAllSitesBtn">Show all</button>
+            <button type="button" class="clay-chip-btn" id="manageSitesBtn">+ Customize</button>
           </div>
         </div>
         <div class="sites-grid" id="sitesGrid"></div>
@@ -107,91 +113,111 @@
     </main>
   </div>
 
-  <!-- Tabbed Settings Dialog (Zero Scrollbars, Clean Fit) -->
+  <!-- Tabbed Settings Dialog -->
   <dialog id="settingsDialog" closedby="any" aria-labelledby="settingsTitle">
     <div class="dialog-inner">
       <div class="dialog-header">
         <h2 id="settingsTitle">Settings</h2>
-        <button type="button" class="neu-icon-btn" id="closeSettingsBtn" aria-label="Close settings">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button type="button" class="clay-icon-btn" id="closeSettingsBtn" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12"/>
           </svg>
         </button>
       </div>
 
       <div class="dialog-tabs" role="tablist" aria-label="Settings sections">
-        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="themes">Themes</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="links">Quick Links</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sites">Published Sites</button>
+        <button type="button" class="tab-btn is-active" id="tab-themes" role="tab" aria-selected="true" aria-controls="panel-themes" tabindex="0" data-tab="themes">Themes</button>
+        <button type="button" class="tab-btn" id="tab-links" role="tab" aria-selected="false" aria-controls="panel-links" tabindex="-1" data-tab="links">Quick Links</button>
+        <button type="button" class="tab-btn" id="tab-sites" role="tab" aria-selected="false" aria-controls="panel-sites" tabindex="-1" data-tab="sites">Published Sites</button>
       </div>
 
       <div class="dialog-body">
         <!-- Tab 1: Themes -->
-        <section class="tab-panel is-active" data-panel="themes" role="tabpanel">
+        <section class="tab-panel is-active" id="panel-themes" data-panel="themes" role="tabpanel" aria-labelledby="tab-themes">
           <div class="theme-grid" role="radiogroup" aria-label="Color theme">
             <label class="theme-card">
               <input type="radio" name="theme" value="clay" />
-              <span class="theme-preview" style="--p-bg:#e6ebf2;--p-accent:#2563eb">
+              <span class="theme-preview" style="--p-bg:#dfe7f2;--p-card:#f8fbff;--p-accent:#1d4ed8">
                 <span class="preview-dot"></span>
               </span>
               <span class="theme-info">
                 <span class="theme-name">Soft Clay</span>
                 <span class="theme-sub">Light · Cool</span>
               </span>
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 10.5 8.2 14.2 15.5 6.8" />
+                </svg>
+              </span>
             </label>
             <label class="theme-card">
               <input type="radio" name="theme" value="sand" />
-              <span class="theme-preview" style="--p-bg:#ece6df;--p-accent:#c2410c">
+              <span class="theme-preview" style="--p-bg:#e9dfd3;--p-card:#fdfaf6;--p-accent:#b43b0b">
                 <span class="preview-dot"></span>
               </span>
               <span class="theme-info">
                 <span class="theme-name">Warm Sand</span>
                 <span class="theme-sub">Light · Warm</span>
               </span>
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 10.5 8.2 14.2 15.5 6.8" />
+                </svg>
+              </span>
             </label>
             <label class="theme-card">
               <input type="radio" name="theme" value="obsidian" />
-              <span class="theme-preview" style="--p-bg:#1b2028;--p-accent:#60a5fa">
+              <span class="theme-preview" style="--p-bg:#12161f;--p-card:#232c3d;--p-accent:#7cb7ff">
                 <span class="preview-dot"></span>
               </span>
               <span class="theme-info">
                 <span class="theme-name">Obsidian</span>
                 <span class="theme-sub">Dark · Slate</span>
               </span>
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 10.5 8.2 14.2 15.5 6.8" />
+                </svg>
+              </span>
             </label>
             <label class="theme-card">
               <input type="radio" name="theme" value="moss" />
-              <span class="theme-preview" style="--p-bg:#161e1d;--p-accent:#34d399">
+              <span class="theme-preview" style="--p-bg:#101917;--p-card:#1f302c;--p-accent:#34d399">
                 <span class="preview-dot"></span>
               </span>
               <span class="theme-info">
                 <span class="theme-name">Midnight Moss</span>
                 <span class="theme-sub">Dark · Emerald</span>
               </span>
+              <span class="theme-check" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 10.5 8.2 14.2 15.5 6.8" />
+                </svg>
+              </span>
             </label>
           </div>
-          <p class="tab-hint">Tip: You can drag cards directly on the homepage or use ↑ ↓ in the tabs to reorder.</p>
+          <p class="tab-hint">Tip: Drag cards on desktop or use ↑ ↓ inside the tabs to reorder.</p>
         </section>
 
         <!-- Tab 2: Quick Links -->
-        <section class="tab-panel" data-panel="links" role="tabpanel" hidden>
+        <section class="tab-panel" id="panel-links" data-panel="links" role="tabpanel" aria-labelledby="tab-links" hidden>
           <form id="addShortcutForm" class="add-shortcut-form">
-            <input id="shortcutName" class="neu-input-sm" type="text" placeholder="Label" required maxlength="28" />
-            <input id="shortcutUrl" class="neu-input-sm" type="text" inputmode="url" placeholder="example.com or https://..." required />
-            <button type="submit" class="neu-btn neu-btn-accent">Add</button>
+            <input id="shortcutName" class="clay-input-sm" type="text" placeholder="Label" required maxlength="28" aria-label="Quick link label" />
+            <input id="shortcutUrl" class="clay-input-sm" type="text" inputmode="url" placeholder="example.com or https://..." required aria-label="Quick link URL" />
+            <button type="submit" class="clay-btn clay-btn-accent">Add</button>
           </form>
           <ul class="manage-list" id="shortcutManageList"></ul>
         </section>
 
         <!-- Tab 3: Published Sites -->
-        <section class="tab-panel" data-panel="sites" role="tabpanel" hidden>
+        <section class="tab-panel" id="panel-sites" data-panel="sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
           <form id="addSiteForm" class="add-site-form">
-            <input id="siteNameInput" class="neu-input-sm" type="text" placeholder="Site name" required maxlength="36" />
-            <input id="siteUrlInput" class="neu-input-sm" type="text" inputmode="url" placeholder="example.com or https://..." required />
-            <input id="siteDescInput" class="neu-input-sm" type="text" placeholder="Short description (optional)" maxlength="120" />
+            <input id="siteNameInput" class="clay-input-sm" type="text" placeholder="Site name" required maxlength="36" aria-label="Site name" />
+            <input id="siteUrlInput" class="clay-input-sm" type="text" inputmode="url" placeholder="example.com or https://..." required aria-label="Site URL" />
+            <input id="siteDescInput" class="clay-input-sm" type="text" placeholder="Short description (optional)" maxlength="120" aria-label="Short description" />
             <div class="add-site-btns">
-              <button type="button" class="text-btn" id="resyncSitesBtn">Sync GitHub</button>
-              <button type="submit" class="neu-btn neu-btn-accent">Add</button>
+              <button type="button" class="clay-chip-btn" id="resyncSitesBtn">Sync GitHub</button>
+              <button type="submit" class="clay-btn clay-btn-accent">Add</button>
             </div>
           </form>
           <ul class="manage-list" id="siteManageList"></ul>
@@ -199,8 +225,8 @@
       </div>
 
       <div class="dialog-footer">
-        <button type="button" class="text-btn danger-text" id="resetDefaultsBtn">Reset Defaults</button>
-        <button type="button" class="neu-btn neu-btn-accent" id="doneSettingsBtn">Done</button>
+        <button type="button" class="clay-chip-btn danger-text" id="resetDefaultsBtn">Reset Defaults</button>
+        <button type="button" class="clay-btn clay-btn-accent" id="doneSettingsBtn">Done</button>
       </div>
     </div>
   </dialog>

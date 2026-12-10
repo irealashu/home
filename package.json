@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Neumorphic Chrome homepage for Ashutosh Singh (@irealashu).",
+  "description": "Claymorphic Chrome homepage for Ashutosh Singh (@irealashu).",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
